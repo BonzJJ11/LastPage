@@ -182,10 +182,20 @@ class ConversacionSerializer(serializers.ModelSerializer):
     nombre_destino = serializers.SerializerMethodField()
     foto_inicio = serializers.SerializerMethodField()
     foto_destino = serializers.SerializerMethodField()
+    ultimo_mensaje = serializers.SerializerMethodField()
+    mensajes_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversacion
         fields = '__all__'
+
+    def get_ultimo_mensaje(self, obj):
+        ultimo = obj.mensaje_set.order_by('-fecha_envio').first()
+        return ultimo.contenido if ultimo else None
+
+    def get_mensajes_count(self, obj):
+        return obj.mensaje_set.count()
+
 
     def is_anonymous(self, obj):
         if obj.id_publicacion and obj.id_publicacion.visibilidad == 'ANONIMO':

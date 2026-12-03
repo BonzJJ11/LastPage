@@ -139,7 +139,6 @@ class ComentarioViewSet(viewsets.ModelViewSet):
                 )
         return super().create(request, *args, **kwargs)
 
-
     def perform_create(self, serializer):
         comentario = serializer.save()
         # Generar notificación al autor de la publicación
@@ -220,12 +219,7 @@ class ConversacionViewSet(viewsets.ModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        conversacion = serializer.save()
-        Notificacion.objects.create(
-            titulo="Nueva solicitud de mensaje",
-            mensaje="Has recibido una solicitud para iniciar una conversación.",
-            id_usuario=conversacion.id_usuario_destino
-        )
+        serializer.save()
 
     def perform_update(self, serializer):
         conversacion = serializer.save()
@@ -246,6 +240,32 @@ class MensajeViewSet(viewsets.ModelViewSet):
         if conversacion_id is not None:
             queryset = queryset.filter(id_conversacion=conversacion_id)
         return queryset
+
+    def create(self, request, *args, **kwargs):
+        id_conversacion = request.data.get('id_conversacion')
+        id_usuario = request.data.get('id_usuario')
+
+        if id_conversacion:
+            conversacion = Conversacion.objects.filter(id_conversacion=id_conversacion).first()
+            if conversacion:
+                if conversacion.estado == 'RECHAZADA':
+                    return Response(
+                        {'error': 'Esta conversación fue rechazada.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                if conversacion.estado == 'PENDIENTE':
+                    if str(conversacion.id_usuario_inicio_id) != str(id_usuario):
+                        return Response(
+                            {'error': 'Debes aceptar la solicitud antes de responder.'},
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+                    if Mensaje.objects.filter(id_conversacion=conversacion).count() >= 2:
+                        return Response(
+                            {'error': 'Ya enviaste el máximo de 2 mensajes. Espera a que acepten tu solicitud.'},
+                            status=status.HTTP_400_BAD_REQUEST
+                        )
+
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         mensaje = serializer.save()

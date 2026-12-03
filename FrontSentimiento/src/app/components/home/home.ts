@@ -247,7 +247,7 @@ export class Home implements OnInit, OnDestroy {
     if (this.currentTab === 'home') this.cargarPublicaciones();
     if (this.currentTab === 'guardados') this.cargarGuardados();
     if (this.currentTab === 'solicitudes' && !this.chatActivo) this.cargarConversaciones();
-    if (this.currentTab === 'solicitudes' && this.chatActivo && this.conversacionActiva) this.cargarMensajes(this.conversacionActiva.id_conversacion);
+    if (this.currentTab === 'solicitudes' && this.chatActivo && this.conversacionActiva?.id_conversacion) this.cargarMensajes(this.conversacionActiva.id_conversacion);
     
     if (this.userId) {
       this.cargarNotificaciones();
@@ -258,8 +258,27 @@ export class Home implements OnInit, OnDestroy {
     return this.conversaciones.filter(c => c.estado === 'PENDIENTE');
   }
 
+  get conversacionesPendientesRecibidas() {
+    return this.conversaciones.filter(c => c.estado === 'PENDIENTE' && !c.soy_inicio);
+  }
+
   get conversacionesAceptadas() {
     return this.conversaciones.filter(c => c.estado === 'ACEPTADA');
+  }
+
+  get puedeEscribirEnChat(): boolean {
+    if (!this.conversacionActiva) return false;
+    if (this.conversacionActiva.estado === 'ACEPTADA' || this.conversacionActiva.estado === 'NUEVA') {
+      return true;
+    }
+    if (this.conversacionActiva.estado === 'PENDIENTE') {
+      return !!this.conversacionActiva.soy_inicio && this.mensajes.length < 2;
+    }
+    return false;
+  }
+
+  get mensajesPendientesRestantes(): number {
+    return Math.max(0, 2 - this.mensajes.length);
   }
 
   cambiarTab(tab: string) {
@@ -538,51 +557,49 @@ export class Home implements OnInit, OnDestroy {
 
   abrirChat(obj: any) {
     if (obj?.usuario_activo === false) return;
-    // Si viene desde "Mensaje" en una publicación o comentario (no tiene id_conversacion)
+    // Si viene desde "Mensaje" en una publicación, comentario o lista de comunidad (no tiene id_conversacion)
     if (!obj.id_conversacion) {
       if (!this.userId) return;
-      
+
       const targetUserId = obj.id_usuario;
-      
+
       // 1. Buscar si ya existe una conversación con este usuario
-      const chatExistente = this.conversaciones.find(c => 
+      const chatExistente = this.conversaciones.find(c =>
         (c.id_usuario_inicio === this.userId && c.id_usuario_destino === targetUserId) ||
         (c.id_usuario_inicio === targetUserId && c.id_usuario_destino === this.userId)
       );
 
       if (chatExistente) {
-        if (chatExistente.estado === 'ACEPTADA') {
-          // Ya hay chat activo, simplemente lo abrimos
-          this.chatActivo = true;
-          this.conversacionActiva = chatExistente;
-          this.cargarMensajes(chatExistente.id_conversacion);
-        } else if (chatExistente.estado === 'PENDIENTE') {
-          if (chatExistente.soy_inicio) {
-            this.messageService.add({severity:'info', summary:'Aviso', detail:'Ya enviaste una solicitud a este usuario. Espera a que acepte.'});
-          } else {
-            this.messageService.add({severity:'info', summary:'Aviso', detail:'Este usuario ya te envió una solicitud. Revisa tus solicitudes.'});
-            this.cambiarTab('solicitudes');
-          }
+        if (chatExistente.estado === 'RECHAZADA') {
+          this.messageService.add({ severity: 'warn', summary: 'No disponible', detail: 'Esta solicitud de mensaje fue rechazada.' });
+          return;
         }
-        return; // Detener ejecución para no crear duplicado
+        // Tanto si está ACEPTADA como PENDIENTE, abrimos el chat directamente para ver/enviar mensajes
+        this.chatActivo = true;
+        this.conversacionActiva = chatExistente;
+        this.cargarMensajes(chatExistente.id_conversacion);
+        return;
       }
 
-      // 2. Si no existe ninguna, crear la solicitud
-      const data = {
+      // 2. Si no existe ninguna, abrimos el chat en modo borrador ('NUEVA')
+      // La conversación se creará automáticamente al enviar el primer mensaje (máx. 2 mensajes mientras esté pendiente)
+      const esAnonimo = obj.visibilidad === 'ANONIMO';
+      this.conversacionActiva = {
+        id_conversacion: null,
         id_usuario_inicio: this.userId,
         id_usuario_destino: targetUserId,
-        id_publicacion: obj.id_publicacion || null
+        id_publicacion: obj.id_publicacion || null,
+        nombre_mostrar: esAnonimo ? 'Autor Anónimo' : (obj.nombre_usuario || obj.nombre || 'Usuario'),
+        foto_mostrar: esAnonimo ? null : (obj.foto_perfil || null),
+        estado: 'NUEVA',
+        soy_inicio: true
       };
-      
-      this.chatService.iniciarConversacion(data).subscribe({
-        next: () => {
-          this.messageService.add({severity:'success', summary:'Enviada', detail:'Solicitud enviada exitosamente'});
-          this.cargarConversaciones(); // Recargar para que aparezca en caso de que vayan a solicitudes
-        }
-      });
+      this.mensajes = [];
+      this.chatActivo = true;
+      this.cdr.detectChanges();
       return;
     }
-    
+
     // Si es una conversacion existente de la lista
     this.chatActivo = true;
     this.conversacionActiva = obj;
@@ -598,6 +615,7 @@ export class Home implements OnInit, OnDestroy {
   }
 
   cargarMensajes(idConversacion: number) {
+    if (!idConversacion) return;
     this.chatService.getMensajesPorConversacion(idConversacion).subscribe({
       next: (data) => {
         this.mensajes = data;
@@ -608,16 +626,72 @@ export class Home implements OnInit, OnDestroy {
   }
 
   enviarMensaje() {
-    if (!this.userId || !this.conversacionActiva || !this.nuevoMensaje) return;
-    
+    const contenido = this.nuevoMensaje?.trim();
+    if (!this.userId || !this.conversacionActiva || !contenido) return;
+
+    if (this.conversacionActiva.estado === 'RECHAZADA') return;
+
+    if (this.conversacionActiva.estado === 'PENDIENTE') {
+      if (!this.conversacionActiva.soy_inicio) {
+        this.messageService.add({ severity: 'info', summary: 'Solicitud pendiente', detail: 'Debes aceptar la solicitud para responder.' });
+        return;
+      }
+      if (this.mensajes.length >= 2) {
+        this.messageService.add({ severity: 'info', summary: 'Límite alcanzado', detail: 'Ya enviaste 2 mensajes. Espera a que acepte tu solicitud.' });
+        return;
+      }
+    }
+
+    // Si es el primer mensaje, primero creamos la conversación en estado PENDIENTE y luego enviamos el mensaje
+    if (!this.conversacionActiva.id_conversacion) {
+      const convData = {
+        id_usuario_inicio: this.userId,
+        id_usuario_destino: this.conversacionActiva.id_usuario_destino,
+        id_publicacion: this.conversacionActiva.id_publicacion || null
+      };
+
+      this.chatService.iniciarConversacion(convData).subscribe({
+        next: (convCreada) => {
+          this.conversacionActiva = {
+            ...this.conversacionActiva,
+            ...convCreada,
+            estado: convCreada.estado || 'PENDIENTE',
+            soy_inicio: true
+          };
+          this.chatService.enviarMensaje({
+            contenido,
+            id_conversacion: convCreada.id_conversacion,
+            id_usuario: this.userId
+          }).subscribe({
+            next: () => {
+              this.nuevoMensaje = '';
+              this.cargarMensajes(convCreada.id_conversacion);
+              this.cargarConversaciones();
+            },
+            error: (err) => {
+              this.messageService.add({ severity: 'error', summary: 'Error', detail: err.error?.error || 'No se pudo enviar el mensaje.' });
+            }
+          });
+        },
+        error: () => {
+          this.messageService.add({ severity: 'error', summary: 'Error', detail: 'No se pudo iniciar la conversación.' });
+        }
+      });
+      return;
+    }
+
     this.chatService.enviarMensaje({
-      contenido: this.nuevoMensaje,
+      contenido,
       id_conversacion: this.conversacionActiva.id_conversacion,
       id_usuario: this.userId
     }).subscribe({
       next: () => {
         this.nuevoMensaje = '';
         this.cargarMensajes(this.conversacionActiva.id_conversacion);
+        this.cargarConversaciones();
+      },
+      error: (err) => {
+        this.messageService.add({ severity: 'warn', summary: 'Aviso', detail: err.error?.error || 'No se pudo enviar el mensaje.' });
       }
     });
   }

@@ -29,6 +29,7 @@
       </div>
       <div class="nav-link" [class.active]="currentTab === 'solicitudes'" (click)="cambiarTab('solicitudes')">
         <i-lucide [img]="MessageSquareIcon" size="18"></i-lucide> Mensajes
+        <div class="badge" *ngIf="conversacionesPendientesRecibidas.length > 0" style="margin-left: 4px; font-size: 0.65rem;">{{ conversacionesPendientesRecibidas.length }}</div>
       </div>
     </div>
 
@@ -474,36 +475,68 @@
           </div>
         </ng-container>
 
-        <!-- ==================== SOLICITUDES TAB ==================== -->
+        <!-- ==================== SOLICITUDES / MENSAJES TAB ==================== -->
         <ng-container *ngIf="currentTab === 'solicitudes'">
           <div style="margin-bottom: 20px;">
-            <h2><i-lucide [img]="MessageSquareIcon" size="24" style="color: #4CAF6B;"></i-lucide> Solicitudes de Mensajes</h2>
-            <p *ngIf="conversacionesPendientes.length === 0" style="color: #666;">No tienes solicitudes pendientes.</p>
+            <h2><i-lucide [img]="MessageSquareIcon" size="24" style="color: #4CAF6B;"></i-lucide> Mensajes y Solicitudes</h2>
+            <p *ngIf="conversacionesPendientes.length === 0 && conversacionesAceptadas.length === 0" style="color: #666;">No tienes mensajes ni solicitudes pendientes.</p>
           </div>
 
-          <div class="conversacion-list">
-            <div class="post-card" *ngFor="let conv of conversacionesPendientes" style="display: flex; justify-content: space-between; align-items: center; padding: 15px; transition: background 0.2s;" onmouseover="this.style.background='#f9f9f9'" onmouseout="this.style.background='#fff'">
-              <div style="display: flex; gap: 15px; align-items: center;">
-                <img *ngIf="conv.foto_mostrar && !conv.nombre_mostrar.includes('Anónimo')" [src]="conv.foto_mostrar" class="author-avatar" style="object-fit: cover;" alt="Avatar" />
-                <div *ngIf="!conv.foto_mostrar || conv.nombre_mostrar.includes('Anónimo')" class="author-avatar" [ngClass]="{'anon': conv.nombre_mostrar.includes('Anónimo')}">
-                  {{ conv.nombre_mostrar.includes('Anónimo') ? '?' : conv.nombre_mostrar.charAt(0).toUpperCase() }}
+          <div *ngIf="conversacionesPendientes.length > 0" style="margin-bottom: 24px;">
+            <h3 style="font-size: 1rem; color: #555; margin-bottom: 12px;">Solicitudes pendientes ({{ conversacionesPendientes.length }})</h3>
+            <div class="conversacion-list">
+              <div class="post-card" *ngFor="let conv of conversacionesPendientes" (click)="abrirChat(conv)" style="display: flex; justify-content: space-between; align-items: center; padding: 15px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='#f9f9f9'" onmouseout="this.style.background='#fff'">
+                <div style="display: flex; gap: 15px; align-items: center; flex: 1; min-width: 0;">
+                  <img *ngIf="conv.foto_mostrar && !conv.nombre_mostrar.includes('Anónimo')" [src]="conv.foto_mostrar" class="author-avatar" style="object-fit: cover;" alt="Avatar" />
+                  <div *ngIf="!conv.foto_mostrar || conv.nombre_mostrar.includes('Anónimo')" class="author-avatar" [ngClass]="{'anon': conv.nombre_mostrar.includes('Anónimo')}">
+                    {{ conv.nombre_mostrar.includes('Anónimo') ? '?' : conv.nombre_mostrar.charAt(0).toUpperCase() }}
+                  </div>
+                  <div style="min-width: 0; flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <h4 style="margin: 0; font-size: 1.05rem; color: #333;">{{ conv.nombre_mostrar }}</h4>
+                      <span *ngIf="conv.mensajes_count > 0" style="font-size: 0.72rem; background: #edf7f0; color: #2e7d32; padding: 2px 8px; border-radius: 12px; font-weight: 600;">
+                        {{ conv.mensajes_count }} {{ conv.mensajes_count === 1 ? 'mensaje' : 'mensajes' }}
+                      </span>
+                    </div>
+                    <p *ngIf="conv.ultimo_mensaje" style="margin: 4px 0 0 0; font-size: 0.88rem; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                      "{{ conv.ultimo_mensaje }}"
+                    </p>
+                    <p *ngIf="!conv.ultimo_mensaje" style="margin: 4px 0 0 0; font-size: 0.85rem; color: #888;">
+                      Toca para ver la conversación
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h4 style="margin: 0; font-size: 1.1rem; color: #333;">{{ conv.nombre_mostrar }}</h4>
-                  <p style="margin: 5px 0 0 0; font-size: 0.9rem; color: #777;">Estado: 
-                    <span [ngStyle]="{'color': conv.estado === 'ACEPTADA' ? 'green' : (conv.estado === 'PENDIENTE' ? 'orange' : 'red')}">{{ conv.estado }}</span>
-                  </p>
+                
+                <!-- Si soy destino y está pendiente, puedo aceptar o rechazar -->
+                <div *ngIf="!conv.soy_inicio && conv.estado === 'PENDIENTE'" style="display: flex; gap: 8px; flex-shrink: 0; margin-left: 10px;">
+                  <p-button icon="pi pi-check" styleClass="p-button-rounded p-button-success p-button-text" (onClick)="aceptarConversacion(conv); $event.stopPropagation();" pTooltip="Aceptar"></p-button>
+                  <p-button icon="pi pi-times" styleClass="p-button-rounded p-button-danger p-button-text" (onClick)="rechazarConversacion(conv); $event.stopPropagation();" pTooltip="Rechazar"></p-button>
+                </div>
+                
+                <div *ngIf="conv.soy_inicio && conv.estado === 'PENDIENTE'" style="color: #888; font-size: 0.85rem; flex-shrink: 0; margin-left: 10px;">
+                  Enviada ({{ conv.mensajes_count || 0 }}/2)
                 </div>
               </div>
-              
-              <!-- Si soy destino y esta pendiente, puedo aceptar o rechazar -->
-              <div *ngIf="!conv.soy_inicio && conv.estado === 'PENDIENTE'" style="display: flex; gap: 10px;">
-                <p-button icon="pi pi-check" styleClass="p-button-rounded p-button-success p-button-text" (onClick)="aceptarConversacion(conv); $event.stopPropagation();" pTooltip="Aceptar"></p-button>
-                <p-button icon="pi pi-times" styleClass="p-button-rounded p-button-danger p-button-text" (onClick)="rechazarConversacion(conv); $event.stopPropagation();" pTooltip="Rechazar"></p-button>
-              </div>
-              
-              <div *ngIf="conv.soy_inicio && conv.estado === 'PENDIENTE'" style="color: #888; font-size: 0.9rem;">
-                Esperando respuesta...
+            </div>
+          </div>
+
+          <div *ngIf="conversacionesAceptadas.length > 0">
+            <h3 style="font-size: 1rem; color: #555; margin-bottom: 12px;">Conversaciones activas ({{ conversacionesAceptadas.length }})</h3>
+            <div class="conversacion-list">
+              <div class="post-card" *ngFor="let conv of conversacionesAceptadas" (click)="abrirChat(conv)" style="display: flex; justify-content: space-between; align-items: center; padding: 15px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='#f9f9f9'" onmouseout="this.style.background='#fff'">
+                <div style="display: flex; gap: 15px; align-items: center; flex: 1; min-width: 0;">
+                  <img *ngIf="conv.foto_mostrar && !conv.nombre_mostrar.includes('Anónimo')" [src]="conv.foto_mostrar" class="author-avatar" style="object-fit: cover;" alt="Avatar" />
+                  <div *ngIf="!conv.foto_mostrar || conv.nombre_mostrar.includes('Anónimo')" class="author-avatar" [ngClass]="{'anon': conv.nombre_mostrar.includes('Anónimo')}">
+                    {{ conv.nombre_mostrar.includes('Anónimo') ? '?' : conv.nombre_mostrar.charAt(0).toUpperCase() }}
+                  </div>
+                  <div style="min-width: 0; flex: 1;">
+                    <h4 style="margin: 0; font-size: 1.05rem; color: #333;">{{ conv.nombre_mostrar }}</h4>
+                    <p *ngIf="conv.ultimo_mensaje" style="margin: 4px 0 0 0; font-size: 0.88rem; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                      {{ conv.ultimo_mensaje }}
+                    </p>
+                  </div>
+                </div>
+                <span style="font-size: 0.8rem; color: #4CAF6B; font-weight: 600;">Abrir chat</span>
               </div>
             </div>
           </div>
@@ -793,19 +826,33 @@
         </div>
         <div>
           <h4>{{ conversacionActiva.nombre_mostrar }}</h4>
-          <p>Estado: {{ conversacionActiva.estado }}</p>
+          <p>{{ conversacionActiva.estado === 'ACEPTADA' ? 'Chat activo' : (conversacionActiva.estado === 'NUEVA' ? 'Nuevo mensaje (máx. 2)' : 'Solicitud pendiente') }}</p>
         </div>
       </div>
       <i-lucide [img]="XIcon" size="18" style="cursor:pointer;" (click)="cerrarChat()"></i-lucide>
     </div>
     
-    <div class="chat-messages" #chatContainer style="flex: 1; padding: 20px; overflow-y: auto; background-color: #f5f7fa; display: flex; flex-direction: column; gap: 15px;">
-      <div *ngIf="conversacionActiva.estado === 'PENDIENTE'" style="text-align: center; color: #888; padding: 20px;">
-        <p>Esta conversación está pendiente de ser aceptada.</p>
-        <div *ngIf="!conversacionActiva.soy_inicio" style="display: flex; gap: 10px; justify-content: center; margin-top: 15px;">
+    <div class="chat-messages" #chatContainer style="flex: 1; padding: 20px; overflow-y: auto; background-color: #f5f7fa; display: flex; flex-direction: column; gap: 12px;">
+      <!-- Banner para quien RECIBE la solicitud: puede leer los mensajes de arriba/abajo y aceptar o rechazar -->
+      <div *ngIf="conversacionActiva.estado === 'PENDIENTE' && !conversacionActiva.soy_inicio" style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+        <p style="margin: 0 0 10px 0; font-size: 0.85rem; color: #555;">
+          <strong>{{ conversacionActiva.nombre_mostrar }}</strong> quiere hablar contigo. Lee su mensaje y decide si aceptar:
+        </p>
+        <div style="display: flex; gap: 10px; justify-content: center;">
           <p-button label="Aceptar" styleClass="p-button-success p-button-sm" (onClick)="aceptarConversacion(conversacionActiva)"></p-button>
           <p-button label="Rechazar" styleClass="p-button-danger p-button-sm p-button-outlined" (onClick)="rechazarConversacion(conversacionActiva); cerrarChat()"></p-button>
         </div>
+      </div>
+
+      <!-- Aviso para quien ENVÍA la solicitud -->
+      <div *ngIf="conversacionActiva.estado === 'NUEVA'" style="text-align: center; padding: 20px 15px; color: #777; font-size: 0.85rem;">
+        <i-lucide [img]="MessageCircleIcon" size="40" style="color: #d1d5db; margin-bottom: 10px;"></i-lucide>
+        <p style="margin: 0;">Puedes enviar hasta <strong>2 mensajes</strong> para presentarte antes de que acepte tu solicitud.</p>
+      </div>
+
+      <div *ngIf="conversacionActiva.estado === 'PENDIENTE' && conversacionActiva.soy_inicio" style="background: #f0faf3; border: 1px solid #ccebd5; border-radius: 10px; padding: 8px 12px; text-align: center; font-size: 0.8rem; color: #2e7d32;">
+        <span *ngIf="mensajes.length < 2">Solicitud pendiente · Te queda <strong>{{ mensajesPendientesRestantes }}</strong> mensaje más por enviar.</span>
+        <span *ngIf="mensajes.length >= 2">Has enviado 2 mensajes. Espera a que acepte tu solicitud para seguir escribiendo.</span>
       </div>
       
       <div *ngIf="mensajes.length === 0 && conversacionActiva.estado === 'ACEPTADA'" style="text-align: center; padding: 30px 20px; color: #888;">
@@ -822,8 +869,13 @@
     </div>
     
     <div class="chat-input-area" style="display: flex; gap: 10px; padding: 10px; border-top: 1px solid #eaeaea;">
-      <input type="text" placeholder="Escribe un mensaje..." [(ngModel)]="nuevoMensaje" (keyup.enter)="enviarMensaje()" [disabled]="conversacionActiva.estado !== 'ACEPTADA'" style="flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 20px; outline: none;" />
-      <button class="btn-send" (click)="enviarMensaje()" [disabled]="conversacionActiva.estado !== 'ACEPTADA'" style="background: none; border: none; cursor: pointer; color: #4CAF6B;"><i-lucide [img]="SendIcon" size="20"></i-lucide></button>
+      <input type="text"
+             [placeholder]="puedeEscribirEnChat ? 'Escribe un mensaje...' : (conversacionActiva.soy_inicio ? 'Espera a que acepte tu solicitud...' : 'Acepta la solicitud para responder...')"
+             [(ngModel)]="nuevoMensaje"
+             (keyup.enter)="enviarMensaje()"
+             [disabled]="!puedeEscribirEnChat"
+             style="flex: 1; padding: 8px 12px; border: 1px solid #ccc; border-radius: 20px; outline: none;" />
+      <button class="btn-send" (click)="enviarMensaje()" [disabled]="!puedeEscribirEnChat || !nuevoMensaje.trim()" style="background: none; border: none; cursor: pointer; color: #4CAF6B;"><i-lucide [img]="SendIcon" size="20"></i-lucide></button>
     </div>
   </div>
 
