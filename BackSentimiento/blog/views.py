@@ -214,9 +214,22 @@ class ConversacionViewSet(viewsets.ModelViewSet):
         queryset = super().get_queryset()
         usuario_id = self.request.query_params.get('id_usuario', None)
         if usuario_id is not None:
-            from django.db.models import Q
             queryset = queryset.filter(Q(id_usuario_inicio=usuario_id) | Q(id_usuario_destino=usuario_id))
         return queryset
+
+    def create(self, request, *args, **kwargs):
+        id_inicio = request.data.get('id_usuario_inicio')
+        id_destino = request.data.get('id_usuario_destino')
+        if id_inicio and id_destino:
+            existente = Conversacion.objects.filter(
+                Q(id_usuario_inicio=id_inicio, id_usuario_destino=id_destino) |
+                Q(id_usuario_inicio=id_destino, id_usuario_destino=id_inicio)
+            ).exclude(estado='RECHAZADA').order_by('-fecha_creacion').first()
+            if existente:
+                serializer = self.get_serializer(existente)
+                return Response(serializer.data, status=status.HTTP_200_OK)
+        return super().create(request, *args, **kwargs)
+
 
     def perform_create(self, serializer):
         serializer.save()

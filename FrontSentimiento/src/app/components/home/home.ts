@@ -493,7 +493,7 @@ export class Home implements OnInit, OnDestroy {
     if (!this.userId) return;
     this.chatService.getConversacionesPorUsuario(this.userId).subscribe({
       next: (data) => {
-        this.conversaciones = data.map(conv => {
+        const mapped = data.map(conv => {
           // Determinar qué nombre y foto mostrar (yo soy inicio o destino)
           const soyInicio = conv.id_usuario_inicio === this.userId;
           return {
@@ -503,6 +503,22 @@ export class Home implements OnInit, OnDestroy {
             soy_inicio: soyInicio
           };
         });
+
+        // Evitar duplicados por el mismo usuario (priorizar ACEPTADA y la conversación con más mensajes)
+        const mapaPorUsuario = new Map<number, any>();
+        const prioridad = (c: any) => (c.estado === 'ACEPTADA' ? 2 : c.estado === 'PENDIENTE' ? 1 : 0);
+        for (const conv of mapped) {
+          const otroId = conv.soy_inicio ? conv.id_usuario_destino : conv.id_usuario_inicio;
+          const previa = mapaPorUsuario.get(otroId);
+          if (
+            !previa ||
+            prioridad(conv) > prioridad(previa) ||
+            (prioridad(conv) === prioridad(previa) && (conv.mensajes_count || 0) > (previa.mensajes_count || 0))
+          ) {
+            mapaPorUsuario.set(otroId, conv);
+          }
+        }
+        this.conversaciones = Array.from(mapaPorUsuario.values());
         
         // Si hay una conversacion activa, actualizar su referencia para reflejar el estado
         if (this.conversacionActiva) {
@@ -514,7 +530,6 @@ export class Home implements OnInit, OnDestroy {
         
         this.cdr.detectChanges();
       }
-    });
   }
 
   aceptarConversacion(conv: any) {
