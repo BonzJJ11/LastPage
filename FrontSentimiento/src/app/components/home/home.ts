@@ -216,6 +216,7 @@ export class Home implements OnInit, OnDestroy {
                 localStorage.removeItem('active_nombre');
               }
               this.cargarGuardadosNoVistos();
+              this.cargarConversaciones();
               this.cdr.detectChanges();
             }
           },
@@ -246,10 +247,12 @@ export class Home implements OnInit, OnDestroy {
     this.cargarUsuariosComunidad();
     if (this.currentTab === 'home') this.cargarPublicaciones();
     if (this.currentTab === 'guardados') this.cargarGuardados();
-    if (this.currentTab === 'solicitudes' && !this.chatActivo) this.cargarConversaciones();
-    if (this.currentTab === 'solicitudes' && this.chatActivo && this.conversacionActiva?.id_conversacion) this.cargarMensajes(this.conversacionActiva.id_conversacion);
+    if (this.chatActivo && this.conversacionActiva?.id_conversacion) {
+      this.cargarMensajes(this.conversacionActiva.id_conversacion);
+    }
     
     if (this.userId) {
+      this.cargarConversaciones();
       this.cargarNotificaciones();
     }
   }
@@ -530,6 +533,7 @@ export class Home implements OnInit, OnDestroy {
         
         this.cdr.detectChanges();
       }
+    });
   }
 
   aceptarConversacion(conv: any) {
