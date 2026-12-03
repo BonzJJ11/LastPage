@@ -252,8 +252,8 @@
               <div class="post-actions-left" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
                 <!-- Reacciones estilo Facebook -->
                 <div class="fb-reactions-wrapper">
-                  <!-- Botón principal con las opciones al hover -->
-                  <div class="fb-react-btn-container">
+                  <!-- Botón principal con las opciones al hover (oculto si el autor eliminó su cuenta) -->
+                  <div class="fb-react-btn-container" *ngIf="pub.usuario_activo !== false">
                     <button
                       class="action-btn fb-react-btn"
                       [class.reacted]="pub.mi_reaccion"
@@ -342,7 +342,7 @@
                 <button class="action-btn" (click)="toggleComentarios(pub)">
                   <i-lucide [img]="MessageSquareIcon" size="18"></i-lucide> {{ pub.comentarios_count || 0 }}
                 </button>
-                <button class="action-btn" (click)="abrirChat(pub)" *ngIf="pub.id_usuario !== userId"><i-lucide [img]="MessageCircleIcon" size="18"></i-lucide> Mensaje</button>
+                <button class="action-btn" (click)="abrirChat(pub)" *ngIf="pub.id_usuario !== userId && pub.usuario_activo !== false"><i-lucide [img]="MessageCircleIcon" size="18"></i-lucide> Mensaje</button>
               </div>
               <div class="post-actions-right">
                 <button class="action-btn"><i-lucide [img]="ShareIcon" size="18"></i-lucide></button>
@@ -396,8 +396,8 @@
                 </div>
               </div>
 
-              <!-- Input de nuevo comentario -->
-              <div class="comment-input-row">
+              <!-- Input de nuevo comentario (oculto si el autor eliminó su cuenta) -->
+              <div class="comment-input-row" *ngIf="pub.usuario_activo !== false">
                 <div class="comment-input-wrapper">
                   <input
                     type="text"
@@ -425,6 +425,10 @@
                     <i-lucide [img]="SendIcon" size="16"></i-lucide>
                   </button>
                 </div>
+              </div>
+              <div class="comment-readonly-notice" *ngIf="pub.usuario_activo === false">
+                <i-lucide [img]="LockIcon" size="14"></i-lucide>
+                <span>Esta publicación pertenece a una cuenta eliminada. Solo lectura.</span>
               </div>
             </div>
           </div>

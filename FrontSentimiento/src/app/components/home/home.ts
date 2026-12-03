@@ -537,6 +537,7 @@ export class Home implements OnInit, OnDestroy {
   }
 
   abrirChat(obj: any) {
+    if (obj?.usuario_activo === false) return;
     // Si viene desde "Mensaje" en una publicación o comentario (no tiene id_conversacion)
     if (!obj.id_conversacion) {
       if (!this.userId) return;
@@ -864,7 +865,7 @@ export class Home implements OnInit, OnDestroy {
   // ---- NUEVAS FUNCIONES ----
 
   reaccionar(pub: any, tipo: string) {
-    if (!this.userId) return;
+    if (!this.userId || pub?.usuario_activo === false) return;
     // Si el usuario ya tiene esta misma reacción activa, la quitamos
     if (pub.mi_reaccion === tipo) {
       this.reaccionService.quitarReaccion(this.userId, pub.id_publicacion).subscribe({
@@ -935,7 +936,7 @@ export class Home implements OnInit, OnDestroy {
   }
 
   enviarComentario(pub: any) {
-    if (!this.userId || !pub.nuevoComentario?.trim()) return;
+    if (!this.userId || pub?.usuario_activo === false || !pub.nuevoComentario?.trim()) return;
 
     const contenido = pub.nuevoComentario.trim();
     const visibilidad = pub.visibilidadComentario || 'PUBLICO';

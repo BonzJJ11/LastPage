@@ -1344,6 +1344,20 @@
   padding-top: 4px;
 }
 
+.comment-readonly-notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  background: #f5f5f5;
+  border: 1px dashed #dcdcdc;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  color: #777;
+}
+
 .comment-input-wrapper {
   display: flex;
   align-items: center;

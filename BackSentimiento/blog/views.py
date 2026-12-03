@@ -128,6 +128,18 @@ class ComentarioViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(id_publicacion=publicacion_id)
         return queryset
 
+    def create(self, request, *args, **kwargs):
+        id_publicacion = request.data.get('id_publicacion')
+        if id_publicacion:
+            pub = Publicacion.objects.select_related('id_usuario').filter(id_publicacion=id_publicacion).first()
+            if pub and pub.id_usuario and not pub.id_usuario.activo:
+                return Response(
+                    {'error': 'No se pueden agregar comentarios en publicaciones de usuarios eliminados.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        return super().create(request, *args, **kwargs)
+
+
     def perform_create(self, serializer):
         comentario = serializer.save()
         # Generar notificación al autor de la publicación
@@ -156,6 +168,15 @@ class ReaccionViewSet(viewsets.ModelViewSet):
         id_usuario = request.data.get('id_usuario')
         id_publicacion = request.data.get('id_publicacion')
         tipo_reaccion = request.data.get('tipo_reaccion')
+
+        if id_publicacion:
+            pub = Publicacion.objects.select_related('id_usuario').filter(id_publicacion=id_publicacion).first()
+            if pub and pub.id_usuario and not pub.id_usuario.activo:
+                return Response(
+                    {'error': 'No se pueden agregar reacciones en publicaciones de usuarios eliminados.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
 
         reaccion_existente = Reaccion.objects.filter(id_usuario=id_usuario, id_publicacion=id_publicacion).first()
         if reaccion_existente:
