@@ -269,6 +269,10 @@ export class Home implements OnInit, OnDestroy {
     return this.conversaciones.filter(c => c.estado === 'ACEPTADA');
   }
 
+  get conversacionesVisibles() {
+    return this.conversaciones.filter(c => c.estado === 'ACEPTADA' || c.estado === 'PENDIENTE');
+  }
+
   get puedeEscribirEnChat(): boolean {
     if (!this.conversacionActiva) return false;
     if (this.conversacionActiva.estado === 'ACEPTADA' || this.conversacionActiva.estado === 'NUEVA') {

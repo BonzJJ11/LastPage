@@ -681,19 +681,19 @@
   <!-- FLOATING CHAT BUTTON -->
   <div class="floating-chat-btn" (click)="opChats.toggle($event)" pTooltip="Mis Chats">
     <i-lucide [img]="MessageCircleIcon" size="28" color="#fff"></i-lucide>
-    <div class="badge" *ngIf="conversacionesAceptadas.length > 0">{{ conversacionesAceptadas.length }}</div>
+    <div class="badge" *ngIf="conversacionesVisibles.length > 0">{{ conversacionesVisibles.length }}</div>
   </div>
 
   <p-popover #opChats [style]="{width: '320px', padding: '0'}">
     <div style="padding: 15px; border-bottom: 1px solid #eaeaea; font-weight: 600; background: #4CAF6B; color: white; border-top-left-radius: 8px; border-top-right-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
-      <span>Mis Chats Activos</span>
+      <span>Mis Chats</span>
       <i-lucide [img]="MessageCircleIcon" size="18"></i-lucide>
     </div>
     <div style="max-height: 400px; overflow-y: auto;">
-      <div *ngIf="conversacionesAceptadas.length === 0" style="padding: 20px; text-align: center; color: #888; font-size: 0.9rem;">
-        No tienes chats activos con otros usuarios. Acepta solicitudes o envía un mensaje para comenzar.
+      <div *ngIf="conversacionesVisibles.length === 0" style="padding: 20px; text-align: center; color: #888; font-size: 0.9rem;">
+        No tienes chats ni solicitudes aún. Envía un mensaje a alguien para comenzar.
       </div>
-      <div *ngFor="let conv of conversacionesAceptadas" 
+      <div *ngFor="let conv of conversacionesVisibles" 
            (click)="abrirChat(conv); opChats.hide()" 
            style="padding: 12px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: background 0.2s;"
            onmouseover="this.style.background='#f9f9f9'" onmouseout="this.style.background='#fff'">
@@ -701,9 +701,19 @@
         <div *ngIf="!conv.foto_mostrar || conv.nombre_mostrar.includes('Anónimo')" class="author-avatar" [ngClass]="{'anon': conv.nombre_mostrar.includes('Anónimo')}" style="width: 45px; height: 45px; font-size: 1.2rem; background-color: #6A3FB1;">
           {{ conv.nombre_mostrar.includes('Anónimo') ? '?' : conv.nombre_mostrar.charAt(0).toUpperCase() }}
         </div>
-        <div style="flex: 1;">
-          <h4 style="margin: 0; font-size: 1rem; color: #333;">{{ conv.nombre_mostrar }}</h4>
-          <p style="margin: 3px 0 0 0; font-size: 0.8rem; color: #888;">Toca para abrir chat</p>
+        <div style="flex: 1; min-width: 0;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+            <h4 style="margin: 0; font-size: 0.95rem; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ conv.nombre_mostrar }}</h4>
+            <span *ngIf="conv.estado === 'PENDIENTE' && !conv.soy_inicio" style="font-size: 0.68rem; background: #ede9fe; color: #6A3FB1; padding: 2px 7px; border-radius: 10px; font-weight: 600; flex-shrink: 0;">
+              Solicitud
+            </span>
+            <span *ngIf="conv.estado === 'PENDIENTE' && conv.soy_inicio" style="font-size: 0.68rem; background: #fef3c7; color: #b45309; padding: 2px 7px; border-radius: 10px; font-weight: 600; flex-shrink: 0;">
+              Pendiente ({{ conv.mensajes_count || 0 }}/2)
+            </span>
+          </div>
+          <p style="margin: 3px 0 0 0; font-size: 0.8rem; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            {{ conv.ultimo_mensaje || 'Toca para abrir chat' }}
+          </p>
         </div>
       </div>
     </div>
