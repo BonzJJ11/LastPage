@@ -697,9 +697,9 @@
            (click)="abrirChat(conv); opChats.hide()" 
            style="padding: 12px 15px; border-bottom: 1px solid #f0f0f0; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: background 0.2s;"
            onmouseover="this.style.background='#f9f9f9'" onmouseout="this.style.background='#fff'">
-        <img *ngIf="conv.foto_mostrar && !conv.nombre_mostrar.includes('Anónimo')" [src]="conv.foto_mostrar" class="author-avatar" style="width: 45px; height: 45px; object-fit: cover;" alt="Avatar" />
-        <div *ngIf="!conv.foto_mostrar || conv.nombre_mostrar.includes('Anónimo')" class="author-avatar" [ngClass]="{'anon': conv.nombre_mostrar.includes('Anónimo')}" style="width: 45px; height: 45px; font-size: 1.2rem; background-color: #6A3FB1;">
-          {{ conv.nombre_mostrar.includes('Anónimo') ? '?' : conv.nombre_mostrar.charAt(0).toUpperCase() }}
+        <img *ngIf="conv.foto_mostrar && !conv.nombre_mostrar.includes('Anónimo') && conv.otro_activo !== false" [src]="conv.foto_mostrar" class="author-avatar" style="width: 45px; height: 45px; object-fit: cover;" alt="Avatar" />
+        <div *ngIf="!conv.foto_mostrar || conv.nombre_mostrar.includes('Anónimo') || conv.otro_activo === false" class="author-avatar" [ngClass]="{'anon': conv.nombre_mostrar.includes('Anónimo')}" [ngStyle]="{'width': '45px', 'height': '45px', 'font-size': '1.2rem', 'background-color': conv.otro_activo === false ? '#9ca3af' : '#6A3FB1'}">
+          {{ (conv.nombre_mostrar.includes('Anónimo') || conv.otro_activo === false) ? '?' : conv.nombre_mostrar.charAt(0).toUpperCase() }}
         </div>
         <div style="flex: 1; min-width: 0;">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
@@ -830,21 +830,26 @@
   <div class="chat-window" *ngIf="chatActivo && conversacionActiva">
     <div class="chat-header">
       <div class="chat-header-info">
-        <img *ngIf="conversacionActiva.foto_mostrar && !conversacionActiva.nombre_mostrar.includes('Anónimo')" [src]="conversacionActiva.foto_mostrar" class="chat-avatar" style="object-fit: cover;" alt="Avatar" />
-        <div *ngIf="!conversacionActiva.foto_mostrar || conversacionActiva.nombre_mostrar.includes('Anónimo')" class="chat-avatar" [ngClass]="{'anon': conversacionActiva.nombre_mostrar.includes('Anónimo')}">
-          {{ conversacionActiva.nombre_mostrar.includes('Anónimo') ? '?' : conversacionActiva.nombre_mostrar.charAt(0).toUpperCase() }}
+        <img *ngIf="conversacionActiva.foto_mostrar && !conversacionActiva.nombre_mostrar.includes('Anónimo') && conversacionActiva.otro_activo !== false" [src]="conversacionActiva.foto_mostrar" class="chat-avatar" style="object-fit: cover;" alt="Avatar" />
+        <div *ngIf="!conversacionActiva.foto_mostrar || conversacionActiva.nombre_mostrar.includes('Anónimo') || conversacionActiva.otro_activo === false" class="chat-avatar" [ngClass]="{'anon': conversacionActiva.nombre_mostrar.includes('Anónimo')}" [ngStyle]="{'background-color': conversacionActiva.otro_activo === false ? '#9ca3af' : ''}">
+          {{ (conversacionActiva.nombre_mostrar.includes('Anónimo') || conversacionActiva.otro_activo === false) ? '?' : conversacionActiva.nombre_mostrar.charAt(0).toUpperCase() }}
         </div>
         <div>
           <h4>{{ conversacionActiva.nombre_mostrar }}</h4>
-          <p>{{ conversacionActiva.estado === 'ACEPTADA' ? 'Chat activo' : (conversacionActiva.estado === 'NUEVA' ? 'Nuevo mensaje (máx. 2)' : 'Solicitud pendiente') }}</p>
+          <p>{{ conversacionActiva.otro_activo === false ? 'Cuenta eliminada · Solo lectura' : (conversacionActiva.estado === 'ACEPTADA' ? 'Chat activo' : (conversacionActiva.estado === 'NUEVA' ? 'Nuevo mensaje (máx. 2)' : 'Solicitud pendiente')) }}</p>
         </div>
       </div>
       <i-lucide [img]="XIcon" size="18" style="cursor:pointer;" (click)="cerrarChat()"></i-lucide>
     </div>
     
     <div class="chat-messages" #chatContainer style="flex: 1; padding: 20px; overflow-y: auto; background-color: #f5f7fa; display: flex; flex-direction: column; gap: 12px;">
+      <!-- Aviso si la cuenta del otro usuario fue eliminada -->
+      <div *ngIf="conversacionActiva.otro_activo === false" style="background: #f3f4f6; border: 1px dashed #d1d5db; border-radius: 10px; padding: 10px 12px; text-align: center; font-size: 0.82rem; color: #6b7280;">
+        Este usuario eliminó su cuenta. Puedes ver el historial de mensajes, pero no enviar nuevos.
+      </div>
+
       <!-- Banner para quien RECIBE la solicitud: puede leer los mensajes de arriba/abajo y aceptar o rechazar -->
-      <div *ngIf="conversacionActiva.estado === 'PENDIENTE' && !conversacionActiva.soy_inicio" style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+      <div *ngIf="conversacionActiva.otro_activo !== false && conversacionActiva.estado === 'PENDIENTE' && !conversacionActiva.soy_inicio" style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
         <p style="margin: 0 0 10px 0; font-size: 0.85rem; color: #555;">
           <strong>{{ conversacionActiva.nombre_mostrar }}</strong> quiere hablar contigo. Lee su mensaje y decide si aceptar:
         </p>
@@ -855,12 +860,12 @@
       </div>
 
       <!-- Aviso para quien ENVÍA la solicitud -->
-      <div *ngIf="conversacionActiva.estado === 'NUEVA'" style="text-align: center; padding: 20px 15px; color: #777; font-size: 0.85rem;">
+      <div *ngIf="conversacionActiva.otro_activo !== false && conversacionActiva.estado === 'NUEVA'" style="text-align: center; padding: 20px 15px; color: #777; font-size: 0.85rem;">
         <i-lucide [img]="MessageCircleIcon" size="40" style="color: #d1d5db; margin-bottom: 10px;"></i-lucide>
         <p style="margin: 0;">Puedes enviar hasta <strong>2 mensajes</strong> para presentarte antes de que acepte tu solicitud.</p>
       </div>
 
-      <div *ngIf="conversacionActiva.estado === 'PENDIENTE' && conversacionActiva.soy_inicio" style="background: #f0faf3; border: 1px solid #ccebd5; border-radius: 10px; padding: 8px 12px; text-align: center; font-size: 0.8rem; color: #2e7d32;">
+      <div *ngIf="conversacionActiva.otro_activo !== false && conversacionActiva.estado === 'PENDIENTE' && conversacionActiva.soy_inicio" style="background: #f0faf3; border: 1px solid #ccebd5; border-radius: 10px; padding: 8px 12px; text-align: center; font-size: 0.8rem; color: #2e7d32;">
         <span *ngIf="mensajes.length < 2">Solicitud pendiente · Te queda <strong>{{ mensajesPendientesRestantes }}</strong> mensaje más por enviar.</span>
         <span *ngIf="mensajes.length >= 2">Has enviado 2 mensajes. Espera a que acepte tu solicitud para seguir escribiendo.</span>
       </div>
@@ -880,7 +885,7 @@
     
     <div class="chat-input-area" style="display: flex; gap: 10px; padding: 10px; border-top: 1px solid #eaeaea;">
       <input type="text"
-             [placeholder]="puedeEscribirEnChat ? 'Escribe un mensaje...' : (conversacionActiva.soy_inicio ? 'Espera a que acepte tu solicitud...' : 'Acepta la solicitud para responder...')"
+             [placeholder]="puedeEscribirEnChat ? 'Escribe un mensaje...' : (conversacionActiva.otro_activo === false ? 'Cuenta eliminada (solo lectura)' : (conversacionActiva.soy_inicio ? 'Espera a que acepte tu solicitud...' : 'Acepta la solicitud para responder...'))"
              [(ngModel)]="nuevoMensaje"
              (keyup.enter)="enviarMensaje()"
              [disabled]="!puedeEscribirEnChat"

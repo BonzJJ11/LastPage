@@ -259,8 +259,13 @@ class MensajeViewSet(viewsets.ModelViewSet):
         id_usuario = request.data.get('id_usuario')
 
         if id_conversacion:
-            conversacion = Conversacion.objects.filter(id_conversacion=id_conversacion).first()
+            conversacion = Conversacion.objects.select_related('id_usuario_inicio', 'id_usuario_destino').filter(id_conversacion=id_conversacion).first()
             if conversacion:
+                if not conversacion.id_usuario_inicio.activo or not conversacion.id_usuario_destino.activo:
+                    return Response(
+                        {'error': 'No puedes enviar mensajes porque la cuenta fue eliminada.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
                 if conversacion.estado == 'RECHAZADA':
                     return Response(
                         {'error': 'Esta conversación fue rechazada.'},
@@ -304,15 +309,15 @@ class NotificacionViewSet(viewsets.ModelViewSet):
 
 @api_view(['POST'])
 def login_view(request):
-    username = request.data.get('username')
+    username = (request.data.get('username') or '').strip()
     password = request.data.get('password')
     
     if not username or not password:
         return Response({'error': 'Por favor provea usuario y contraseña.'}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
-        # Buscar el usuario en la BD de forma case-insensitive
-        usuario = Usuario.objects.get(username__iexact=username)
+        # Permitir iniciar sesión con nombre de usuario o correo (case-insensitive)
+        usuario = Usuario.objects.get(Q(username__iexact=username) | Q(correo__iexact=username))
         
         if not usuario.activo:
             return Response({'error': 'Esta cuenta ha sido desactivada o eliminada.'}, status=status.HTTP_401_UNAUTHORIZED)

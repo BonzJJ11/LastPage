@@ -275,6 +275,7 @@ export class Home implements OnInit, OnDestroy {
 
   get puedeEscribirEnChat(): boolean {
     if (!this.conversacionActiva) return false;
+    if (this.conversacionActiva.otro_activo === false) return false;
     if (this.conversacionActiva.estado === 'ACEPTADA' || this.conversacionActiva.estado === 'NUEVA') {
       return true;
     }
@@ -503,11 +504,13 @@ export class Home implements OnInit, OnDestroy {
         const mapped = data.map(conv => {
           // Determinar qué nombre y foto mostrar (yo soy inicio o destino)
           const soyInicio = conv.id_usuario_inicio === this.userId;
+          const otroActivo = soyInicio ? conv.activo_destino !== false : conv.activo_inicio !== false;
           return {
             ...conv,
-            nombre_mostrar: soyInicio ? conv.nombre_destino : conv.nombre_inicio,
-            foto_mostrar: soyInicio ? conv.foto_destino : conv.foto_inicio,
-            soy_inicio: soyInicio
+            nombre_mostrar: otroActivo ? (soyInicio ? conv.nombre_destino : conv.nombre_inicio) : 'Usuario eliminado',
+            foto_mostrar: otroActivo ? (soyInicio ? conv.foto_destino : conv.foto_inicio) : null,
+            soy_inicio: soyInicio,
+            otro_activo: otroActivo
           };
         });
 

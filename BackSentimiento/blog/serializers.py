@@ -182,12 +182,20 @@ class ConversacionSerializer(serializers.ModelSerializer):
     nombre_destino = serializers.SerializerMethodField()
     foto_inicio = serializers.SerializerMethodField()
     foto_destino = serializers.SerializerMethodField()
+    activo_inicio = serializers.SerializerMethodField()
+    activo_destino = serializers.SerializerMethodField()
     ultimo_mensaje = serializers.SerializerMethodField()
     mensajes_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Conversacion
         fields = '__all__'
+
+    def get_activo_inicio(self, obj):
+        return bool(obj.id_usuario_inicio and obj.id_usuario_inicio.activo)
+
+    def get_activo_destino(self, obj):
+        return bool(obj.id_usuario_destino and obj.id_usuario_destino.activo)
 
     def get_ultimo_mensaje(self, obj):
         ultimo = obj.mensaje_set.order_by('-fecha_envio').first()
@@ -203,26 +211,34 @@ class ConversacionSerializer(serializers.ModelSerializer):
         return False
 
     def get_nombre_inicio(self, obj):
+        if obj.id_usuario_inicio and not obj.id_usuario_inicio.activo:
+            return "Usuario eliminado"
         if self.is_anonymous(obj):
             return "Usuario Anónimo"
         if obj.id_usuario_inicio:
             return obj.id_usuario_inicio.nombre or obj.id_usuario_inicio.username
-        return None
+        return "Usuario eliminado"
 
     def get_nombre_destino(self, obj):
+        if obj.id_usuario_destino and not obj.id_usuario_destino.activo:
+            return "Usuario eliminado"
         if self.is_anonymous(obj):
             return "Autor Anónimo"
         if obj.id_usuario_destino:
             return obj.id_usuario_destino.nombre or obj.id_usuario_destino.username
-        return None
+        return "Usuario eliminado"
 
     def get_foto_inicio(self, obj):
         if self.is_anonymous(obj):
+            return None
+        if obj.id_usuario_inicio and not obj.id_usuario_inicio.activo:
             return None
         return obj.id_usuario_inicio.foto_perfil if obj.id_usuario_inicio else None
 
     def get_foto_destino(self, obj):
         if self.is_anonymous(obj):
+            return None
+        if obj.id_usuario_destino and not obj.id_usuario_destino.activo:
             return None
         return obj.id_usuario_destino.foto_perfil if obj.id_usuario_destino else None
 
