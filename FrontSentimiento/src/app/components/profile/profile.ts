@@ -148,10 +148,16 @@ export class Profile implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const storedId = localStorage.getItem('user_id');
-      if (storedId && !isNaN(Number(storedId))) {
-        this.userId = Number(storedId);
+    if (typeof window !== 'undefined') {
+      if (!this.authService.isLoggedIn()) {
+        this.router.navigate(['/login']);
+        return;
+      }
+      if (window.sessionStorage) {
+        const storedId = sessionStorage.getItem('user_id');
+        if (storedId && !isNaN(Number(storedId))) {
+          this.userId = Number(storedId);
+        }
       }
     }
 
@@ -186,7 +192,7 @@ export class Profile implements OnInit {
     }
 
     if (!this.userId && this.esMiPerfil) {
-      const activeUser = typeof window !== 'undefined' ? localStorage.getItem('active_username') : null;
+      const activeUser = typeof window !== 'undefined' && window.sessionStorage ? sessionStorage.getItem('active_username') : null;
       if (activeUser) {
         this.loading = true;
         this.authService.getUsuarios().subscribe({
@@ -195,8 +201,8 @@ export class Profile implements OnInit {
             if (found && found.id_usuario) {
               this.userId = found.id_usuario;
               this.perfilId = found.id_usuario;
-              if (typeof window !== 'undefined') {
-                localStorage.setItem('user_id', String(found.id_usuario));
+              if (typeof window !== 'undefined' && window.sessionStorage) {
+                sessionStorage.setItem('user_id', String(found.id_usuario));
               }
               this.cargarDatosPerfil();
               this.cargarHistoriasPerfil();
@@ -231,13 +237,13 @@ export class Profile implements OnInit {
           this.editBiografia = data.biografia || '';
           this.editFotoPerfil = data.foto_perfil || '';
 
-          if (typeof window !== 'undefined' && window.localStorage) {
+          if (typeof window !== 'undefined' && window.sessionStorage) {
             if (data.foto_perfil) {
-              localStorage.setItem('user_photo', data.foto_perfil);
+              sessionStorage.setItem('user_photo', data.foto_perfil);
             } else {
-              localStorage.removeItem('user_photo');
+              sessionStorage.removeItem('user_photo');
             }
-            if (data.username) localStorage.setItem('active_username', data.username);
+            if (data.username) sessionStorage.setItem('active_username', data.username);
           }
         }
         this.loading = false;
@@ -369,8 +375,8 @@ export class Profile implements OnInit {
         if (this.usuario) {
           this.usuario.foto_perfil = res.url;
         }
-        if (typeof window !== 'undefined' && window.localStorage) {
-          localStorage.setItem('user_photo', res.url);
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          sessionStorage.setItem('user_photo', res.url);
         }
         this.messageService.add({
           severity: 'success',
@@ -401,8 +407,8 @@ export class Profile implements OnInit {
     if (this.usuario) {
       this.usuario.foto_perfil = '';
     }
-    if (typeof window !== 'undefined' && window.localStorage) {
-      localStorage.removeItem('user_photo');
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      sessionStorage.removeItem('user_photo');
     }
     if (this.userId) {
       this.authService.updateUsuario(this.userId, { foto_perfil: '' }).subscribe({
@@ -441,9 +447,9 @@ export class Profile implements OnInit {
         this.guardando = false;
         this.usuario = { ...this.usuario, ...res };
 
-        if (typeof window !== 'undefined' && window.localStorage) {
-          if (res.foto_perfil !== undefined) localStorage.setItem('user_photo', res.foto_perfil || '');
-          if (res.nombre) localStorage.setItem('active_nombre', res.nombre);
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          if (res.foto_perfil !== undefined) sessionStorage.setItem('user_photo', res.foto_perfil || '');
+          if (res.nombre) sessionStorage.setItem('active_nombre', res.nombre);
         }
 
         this.messageService.add({

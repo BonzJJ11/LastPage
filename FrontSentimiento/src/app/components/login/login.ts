@@ -79,26 +79,26 @@ export class Login implements OnInit {
             this.authService.setToken(respuesta.access);
           }
           
-          // Guardamos el usuario activo en localStorage para mostrarlo en el Home
-          if (typeof window !== 'undefined' && window.localStorage) {
+          // Guardamos el usuario activo en sessionStorage (no en localStorage)
+          if (typeof window !== 'undefined' && window.sessionStorage) {
             // Limpiar datos previos de sesión para no mezclar fotos/datos entre usuarios
-            localStorage.removeItem('user_photo');
-            localStorage.removeItem('active_nombre');
-            localStorage.removeItem('user_role');
-            localStorage.removeItem('user_id');
+            sessionStorage.removeItem('user_photo');
+            sessionStorage.removeItem('active_nombre');
+            sessionStorage.removeItem('user_role');
+            sessionStorage.removeItem('user_id');
 
-            localStorage.setItem('active_username', this.username);
+            sessionStorage.setItem('active_username', respuesta?.username || this.username);
             if (respuesta && respuesta.id_rol) {
-              localStorage.setItem('user_role', respuesta.id_rol.toString());
+              sessionStorage.setItem('user_role', respuesta.id_rol.toString());
             }
             if (respuesta && respuesta.id_usuario) {
-              localStorage.setItem('user_id', respuesta.id_usuario.toString());
+              sessionStorage.setItem('user_id', respuesta.id_usuario.toString());
             }
             if (respuesta && respuesta.foto_perfil) {
-              localStorage.setItem('user_photo', respuesta.foto_perfil);
+              sessionStorage.setItem('user_photo', respuesta.foto_perfil);
             }
             if (respuesta && respuesta.nombre) {
-              localStorage.setItem('active_nombre', respuesta.nombre);
+              sessionStorage.setItem('active_nombre', respuesta.nombre);
             }
           }
 

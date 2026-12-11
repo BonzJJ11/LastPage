@@ -159,72 +159,86 @@ export class Home implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const savedUser = localStorage.getItem('active_username');
-      if (savedUser) {
-        this.activeUsername = savedUser;
-      }
-      
-      const role = localStorage.getItem('user_role');
-      if (role === '2') {
-        this.isAdmin = true;
+    if (typeof window !== 'undefined') {
+      if (!this.authService.isLoggedIn()) {
+        this.router.navigate(['/login']);
+        return;
       }
 
-      const photo = localStorage.getItem('user_photo');
-      this.currentUserPhoto = photo || '';
+      if (window.sessionStorage) {
+        const savedUser = sessionStorage.getItem('active_username');
+        if (savedUser) {
+          this.activeUsername = savedUser;
+        }
 
-      const idUser = localStorage.getItem('user_id');
-      if (idUser && !isNaN(parseInt(idUser))) {
-        this.userId = parseInt(idUser);
-        this.cargarGuardadosNoVistos();
-        this.authService.getUsuario(this.userId).subscribe({
-          next: (user) => {
-            if (user) {
-              this.currentUserPhoto = user.foto_perfil || '';
-              if (user.foto_perfil) {
-                localStorage.setItem('user_photo', user.foto_perfil);
-              } else {
-                localStorage.removeItem('user_photo');
+        const role = sessionStorage.getItem('user_role');
+        if (role === '2') {
+          this.isAdmin = true;
+        }
+
+        const photo = sessionStorage.getItem('user_photo');
+        this.currentUserPhoto = photo || '';
+
+        const idUser = sessionStorage.getItem('user_id');
+        if (idUser && !isNaN(parseInt(idUser))) {
+          this.userId = parseInt(idUser);
+          this.cargarGuardadosNoVistos();
+          this.authService.getUsuario(this.userId).subscribe({
+            next: (user) => {
+              if (user) {
+                this.currentUserPhoto = user.foto_perfil || '';
+                if (user.foto_perfil) {
+                  sessionStorage.setItem('user_photo', user.foto_perfil);
+                } else {
+                  sessionStorage.removeItem('user_photo');
+                }
+                if (user.username) {
+                  this.activeUsername = user.username;
+                  sessionStorage.setItem('active_username', user.username);
+                }
+                if (user.nombre) {
+                  sessionStorage.setItem('active_nombre', user.nombre);
+                } else {
+                  sessionStorage.removeItem('active_nombre');
+                }
+                this.cdr.detectChanges();
               }
-              if (user.username) {
-                this.activeUsername = user.username;
-                localStorage.setItem('active_username', user.username);
-              }
-              if (user.nombre) {
-                localStorage.setItem('active_nombre', user.nombre);
-              } else {
-                localStorage.removeItem('active_nombre');
-              }
-              this.cdr.detectChanges();
+            },
+            error: () => {
+              this.authService.logout();
+              this.router.navigate(['/login']);
             }
-          },
-          error: () => {}
-        });
-      } else if (this.activeUsername) {
-        this.authService.getUsuarios().subscribe({
-          next: (usuarios) => {
-            const found = usuarios.find((u: any) => u.username?.toLowerCase() === this.activeUsername.toLowerCase());
-            if (found && found.id_usuario) {
-              this.userId = found.id_usuario;
-              localStorage.setItem('user_id', String(found.id_usuario));
-              this.currentUserPhoto = found.foto_perfil || '';
-              if (found.foto_perfil) {
-                localStorage.setItem('user_photo', found.foto_perfil);
-              } else {
-                localStorage.removeItem('user_photo');
+          });
+        } else if (this.activeUsername) {
+          this.authService.getUsuarios().subscribe({
+            next: (usuarios) => {
+              const found = usuarios.find((u: any) => u.username?.toLowerCase() === this.activeUsername.toLowerCase());
+              if (found && found.id_usuario) {
+                this.userId = found.id_usuario;
+                sessionStorage.setItem('user_id', String(found.id_usuario));
+                this.currentUserPhoto = found.foto_perfil || '';
+                if (found.foto_perfil) {
+                  sessionStorage.setItem('user_photo', found.foto_perfil);
+                } else {
+                  sessionStorage.removeItem('user_photo');
+                }
+                if (found.nombre) {
+                  sessionStorage.setItem('active_nombre', found.nombre);
+                } else {
+                  sessionStorage.removeItem('active_nombre');
+                }
+                this.cargarGuardadosNoVistos();
+                this.cargarConversaciones();
+                this.cdr.detectChanges();
               }
-              if (found.nombre) {
-                localStorage.setItem('active_nombre', found.nombre);
-              } else {
-                localStorage.removeItem('active_nombre');
-              }
-              this.cargarGuardadosNoVistos();
-              this.cargarConversaciones();
-              this.cdr.detectChanges();
-            }
-          },
-          error: () => {}
-        });
+            },
+            error: () => {}
+          });
+        } else {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+          return;
+        }
       }
     }
     

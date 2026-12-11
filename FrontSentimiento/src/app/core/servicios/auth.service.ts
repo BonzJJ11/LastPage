@@ -52,29 +52,28 @@ export class AuthService {
     return this.http.post<any>(`${this.apiUrl}/upload-avatar/`, formData);
   }
 
-  // Métodos para manejar el token (se guarda en localStorage)
+  // Métodos para manejar el token (se guarda en sessionStorage para mayor seguridad por pestaña/sesión)
   setToken(token: string): void {
     // Verificamos window para evitar errores con Server-Side Rendering (SSR)
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('token', token);
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      sessionStorage.setItem('token', token);
     }
   }
 
   getToken(): string | null {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('token');
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      return sessionStorage.getItem('token');
     }
     return null;
   }
 
   logout(): void {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('active_username');
-      localStorage.removeItem('user_role');
-      localStorage.removeItem('user_id');
-      localStorage.removeItem('user_photo');
-      localStorage.removeItem('active_nombre');
+    if (typeof window !== 'undefined') {
+      const keys = ['token', 'active_username', 'user_role', 'user_id', 'user_photo', 'active_nombre'];
+      keys.forEach((key) => {
+        if (window.sessionStorage) sessionStorage.removeItem(key);
+        if (window.localStorage) localStorage.removeItem(key);
+      });
     }
   }
 
