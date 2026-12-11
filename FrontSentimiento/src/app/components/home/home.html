@@ -35,7 +35,7 @@
 
     <div class="search-bar">
       <i-lucide [img]="SearchIcon" size="18" class="search-icon"></i-lucide>
-      <input type="text" pInputText placeholder="Buscar historias, personas..." />
+      <input type="text" pInputText placeholder="Buscar historias, personas..." [(ngModel)]="searchQuery" />
     </div>
 
     <div class="nav-actions">
@@ -149,31 +149,16 @@
 
     <div class="menu-section">
       <div class="menu-title">Categorías</div>
-      <div class="menu-item"><div class="menu-item-left"><i-lucide [img]="HeartIcon" size="16" style="color: #6A3FB1;"></i-lucide> Relaciones</div></div>
-      <div class="menu-item"><div class="menu-item-left"><i-lucide [img]="CompassIcon" size="16" style="color: #7AC27E;"></i-lucide> Superación</div></div>
-      <div class="menu-item"><div class="menu-item-left"><i-lucide [img]="UsersIcon" size="16" style="color: #8E6FD6;"></i-lucide> Familia</div></div>
+      <div class="menu-item" [class.active]="categoriaFiltroId === null" (click)="filtrarPorCategoria(null)">
+        <div class="menu-item-left"><i-lucide [img]="GlobeIcon" size="16" style="color: #4CAF6B;"></i-lucide> Todas las categorías</div>
+      </div>
+      <div class="menu-item" *ngFor="let cat of categoriasActivas" [class.active]="categoriaFiltroId === cat.id_categoria" (click)="filtrarPorCategoria(cat.id_categoria!)">
+        <div class="menu-item-left"><i-lucide [img]="TagIcon" size="16" style="color: #6A3FB1;"></i-lucide> {{ cat.nombre_categoria }}</div>
+      </div>
       
       <!-- Botón para Administrador -->
       <div class="menu-item" *ngIf="isAdmin" (click)="abrirAdminCategorias(); menuVisible = false" style="margin-top: 10px; border: 1px dashed #4CAF6B;">
         <div class="menu-item-left"><i-lucide [img]="ShieldIcon" size="16" style="color: #4CAF6B;"></i-lucide> Administrar</div>
-      </div>
-    </div>
-
-    <div class="menu-section">
-      <div class="menu-title">Tendencias</div>
-      <div class="tag-item">
-        <div>
-          <div class="tag-name"># superación personal</div>
-          <div class="tag-count">2.4K posts</div>
-        </div>
-        <span style="color: #7AC27E;">🔥</span>
-      </div>
-      <div class="tag-item">
-        <div>
-          <div class="tag-name"># ansiedad</div>
-          <div class="tag-count">1.8K posts</div>
-        </div>
-        <span style="color: #7AC27E;">🔥</span>
       </div>
     </div>
   </p-drawer>
@@ -190,7 +175,7 @@
           <div class="welcome-banner">
             <div class="welcome-text">
               <h2><i-lucide [img]="SunIcon" size="24" style="color: #7AC27E;"></i-lucide> Buenas tardes, bienvenido de nuevo.</h2>
-              <p>Hay <span class="highlight">{{ publicaciones.length }} historias</span> esperándote hoy.</p>
+              <p>Hay <span class="highlight">{{ publicacionesFiltradas.length }} historias</span> {{ categoriaFiltroId ? 'en ' + nombreCategoriaFiltro : 'esperándote hoy' }}.</p>
             </div>
             <p-button label="Escribir" styleClass="btn-escribir p-button-sm" (onClick)="abrirEscribir()">
               <ng-template pTemplate="icon">
@@ -200,13 +185,35 @@
           </div>
 
           <div class="filters">
-            <button class="filter-btn active">✨ Recientes</button>
-            <button class="filter-btn">🔥 Tendencia</button>
-            <button class="filter-btn">↑ Top hoy</button>
+            <button class="filter-btn" [class.active]="filtroOrden === 'recientes'" (click)="cambiarFiltroOrden('recientes')">✨ Recientes</button>
+            <button class="filter-btn" [class.active]="filtroOrden === 'tendencia'" (click)="cambiarFiltroOrden('tendencia')">🔥 Tendencia</button>
+            <button class="filter-btn" [class.active]="filtroOrden === 'top_hoy'" (click)="cambiarFiltroOrden('top_hoy')">↑ Top hoy</button>
+          </div>
+
+          <!-- FILTRO RÁPIDO POR CATEGORÍA -->
+          <div class="category-chips" *ngIf="categoriasActivas.length > 0" style="margin-bottom: 1.25rem;">
+            <div class="chip" [class.active]="categoriaFiltroId === null" (click)="filtrarPorCategoria(null)">
+              Todas
+            </div>
+            <div class="chip"
+                 *ngFor="let cat of categoriasActivas"
+                 [class.active]="categoriaFiltroId === cat.id_categoria"
+                 (click)="filtrarPorCategoria(cat.id_categoria!)">
+              {{ cat.nombre_categoria }}
+            </div>
+          </div>
+
+          <!-- ESTADO VACÍO SI NO HAY PUBLICACIONES PARA EL FILTRO -->
+          <div class="post-card" *ngIf="publicacionesFiltradas.length === 0" style="text-align: center; padding: 2.5rem 1.5rem; color: #777;">
+            <p style="margin: 0 0 12px 0; font-size: 1rem;">No se encontraron historias con los filtros seleccionados.</p>
+            <p-button *ngIf="categoriaFiltroId !== null || filtroOrden !== 'recientes' || searchQuery"
+                      label="Limpiar filtros"
+                      styleClass="p-button-outlined p-button-sm"
+                      (onClick)="limpiarFiltros()"></p-button>
           </div>
 
           <!-- POSTS DINÁMICOS DESDE LA BASE DE DATOS -->
-          <div class="post-card" *ngFor="let pub of publicaciones; trackBy: trackByPubId" [id]="'pub-' + pub.id_publicacion">
+          <div class="post-card" *ngFor="let pub of publicacionesFiltradas; trackBy: trackByPubId" [id]="'pub-' + pub.id_publicacion">
             <div class="post-header">
               
               <!-- INFORMACIÓN AUTOR (Anónimo o Público) -->

@@ -97,6 +97,9 @@ export class Home implements OnInit, OnDestroy {
 
   // Variables para publicaciones del feed
   publicaciones: any[] = [];
+  filtroOrden: 'recientes' | 'tendencia' | 'top_hoy' = 'recientes';
+  categoriaFiltroId: number | null = null;
+  searchQuery = '';
 
   // Variables para crear/editar publicación
   visibilidadPublicacion = 'PUBLICO';
@@ -771,6 +774,82 @@ export class Home implements OnInit, OnDestroy {
       },
       error: (err) => console.error('Error al cargar categorias', err)
     });
+  }
+
+  get categoriasActivas(): Categoria[] {
+    return this.categorias.filter(c => c.activo !== false);
+  }
+
+  get nombreCategoriaFiltro(): string {
+    if (!this.categoriaFiltroId) return '';
+    const cat = this.categorias.find(c => c.id_categoria === this.categoriaFiltroId);
+    return cat ? cat.nombre_categoria : '';
+  }
+
+  get publicacionesFiltradas(): any[] {
+    let lista = [...this.publicaciones];
+
+    // 1. Filtrar por categoría seleccionada
+    if (this.categoriaFiltroId !== null) {
+      lista = lista.filter(p => Number(p.id_categoria) === Number(this.categoriaFiltroId));
+    }
+
+    // 2. Filtrar por búsqueda de texto
+    const q = this.searchQuery.trim().toLowerCase();
+    if (q) {
+      lista = lista.filter(p =>
+        (p.titulo || '').toLowerCase().includes(q) ||
+        (p.contenido || '').toLowerCase().includes(q) ||
+        (p.nombre_usuario || '').toLowerCase().includes(q) ||
+        (p.nombre_categoria || '').toLowerCase().includes(q)
+      );
+    }
+
+    const getEngagement = (p: any): number => {
+      const res = p.reacciones_resumen || {};
+      const totalReacciones =
+        (res.TE_ENTIENDO || 0) +
+        (res.ME_PASO_IGUAL || 0) +
+        (res.SIGUE_ADELANTE || 0) +
+        (res.TENGO_UN_CONSEJO || 0);
+      return totalReacciones + (p.comentarios_count || 0);
+    };
+
+    // 3. Ordenar/filtrar según el botón activo del inicio
+    if (this.filtroOrden === 'top_hoy') {
+      const hace24h = Date.now() - 24 * 60 * 60 * 1000;
+      lista = lista.filter(p => {
+        if (!p.fecha_publicacion) return false;
+        return new Date(p.fecha_publicacion).getTime() >= hace24h;
+      });
+      lista.sort((a, b) => getEngagement(b) - getEngagement(a));
+    } else if (this.filtroOrden === 'tendencia') {
+      lista.sort((a, b) => {
+        const diff = getEngagement(b) - getEngagement(a);
+        if (diff !== 0) return diff;
+        return new Date(b.fecha_publicacion || 0).getTime() - new Date(a.fecha_publicacion || 0).getTime();
+      });
+    } else {
+      lista.sort((a, b) => new Date(b.fecha_publicacion || 0).getTime() - new Date(a.fecha_publicacion || 0).getTime());
+    }
+
+    return lista;
+  }
+
+  filtrarPorCategoria(idCategoria: number | null) {
+    this.categoriaFiltroId = idCategoria;
+    this.currentTab = 'home';
+    this.menuVisible = false;
+  }
+
+  cambiarFiltroOrden(orden: 'recientes' | 'tendencia' | 'top_hoy') {
+    this.filtroOrden = orden;
+  }
+
+  limpiarFiltros() {
+    this.categoriaFiltroId = null;
+    this.filtroOrden = 'recientes';
+    this.searchQuery = '';
   }
 
   abrirAdminCategorias() {
