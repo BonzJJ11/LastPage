@@ -647,7 +647,7 @@
 
     <div class="category-chips">
       <div class="chip" 
-           *ngFor="let cat of categorias" 
+           *ngFor="let cat of categoriasActivas" 
            [class.active]="categoriaSeleccionadaId === cat.id_categoria"
            (click)="seleccionarCategoria(cat.id_categoria!)">
         {{ cat.nombre_categoria }}
